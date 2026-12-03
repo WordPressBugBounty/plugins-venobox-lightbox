@@ -2,21 +2,20 @@
 
 Author: Neil Gowran
 Contributors: neilgee, nicolafranchini
-Version: 2.0.8
-Stable tag: 2.0.8
+Version: 2.0.9
+Stable tag: 2.0.9
 Tested up to: 6.3
 Requires at least: 4.0
 Plugin Name: VenoBox Lightbox
 Plugin URI: https://wordpress.org/plugins/venobox-lightbox/
 Description: Responsive video and image pop-up lightbox
-Tags: lightbox, video, responsive, modal, pop-up, gallery, images
+Tags: lightbox, video, responsive, modal
 Author URI: http://wpbeaches.com/
 License: GPL-2.0+
 License URI: http://www.gnu.org/licenses/gpl-2.0.txt
 Donate link:
 
-This plugin adds the VenoBox Responsive Lightbox to links to display Vimeo and YouTube videos, images, galleries, iframe, inline content in a lightbox.
-
+Responsive lightbox for images, galleries, YouTube and Vimeo videos, iframes, and inline content.
 
 == Description ==
 
@@ -60,6 +59,9 @@ Demo containing images and videos: http://themes.wpbeaches.com/venobox/
 4. Choose between alt, title and caption as the Title for the lightbox Title.
 
 == Changelog ==
+
+2.0.9
+- Security fix: safely render image and frame URLs, lightbox captions, and sharing links.
 
 2.0.8 - 17/03/2021
 - Update to Venobox 1.9.3

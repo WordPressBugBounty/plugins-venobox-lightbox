@@ -26,6 +26,19 @@
     var linkedinIcon = '<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24"><path d="M12 0c-6.627 0-12 5.373-12 12s5.373 12 12 12 12-5.373 12-12-5.373-12-12-12zm-2 16h-2v-6h2v6zm-1-6.891c-.607 0-1.1-.496-1.1-1.109 0-.612.492-1.109 1.1-1.109s1.1.497 1.1 1.109c0 .613-.493 1.109-1.1 1.109zm8 6.891h-1.998v-2.861c0-1.881-2.002-1.722-2.002 0v2.861h-2v-6h2v1.093c.872-1.616 4-1.736 4 1.548v3.359z"/></svg>';
     var downloadIcon = '<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24"><path d="M12 0c-6.627 0-12 5.373-12 12s5.373 12 12 12 12-5.373 12-12-5.373-12-12-12zm2 9h-4v-1h4v1zm0-3v1h-4v-1h4zm-2 13l-6-6h4v-3h4v3h4l-6 6z"/></svg>';
    
+    function getWebUrl(value) {
+        if (typeof value !== 'string' || !value.trim()) {
+            return null;
+        }
+
+        try {
+            var url = new URL(value, document.baseURI);
+            return url.protocol === 'http:' || url.protocol === 'https:' ? url : null;
+        } catch (error) {
+            return null;
+        }
+    }
+
     $.fn.extend({
         //plugin name - venobox
         venobox: function(options) {
@@ -318,8 +331,7 @@
                         } else if (obj.data('vbtype') == 'video') {
                           loadVid(autoplay);
                         } else {
-                          content.html('<img src="'+dest+'">');
-                          preloadFirst();
+                          loadImage();
                         }
                         option.cb_post_open(obj, gallIndex, thenext, theprev);
                     });
@@ -350,16 +362,26 @@
                     share = obj.data('share');
                     noArrows = obj.data('noArrows');
                     blockshare.html('');
-                    if ( obj.data('vbtype') !== 'iframe' && obj.data('vbtype') !== 'inline' && obj.data('vbtype') !== 'ajax' ) {
-                        sharelinks = { 
-                            pinterest : '<a target="_blank" href="https://pinterest.com/pin/create/button/?url='+obj.prop('href')+'&media='+obj.prop('href')+'&description='+title+'">'+pinIcon+'</a>', 
-                            facebook  : '<a target="_blank" href="https://www.facebook.com/sharer/sharer.php?u='+obj.prop('href')+'">'+fbIcon+'</a>', 
-                            twitter   : '<a target="_blank" href="https://twitter.com/intent/tweet?text='+title+'&url='+obj.prop('href')+'">'+twitterIcon+'</a>', 
-                            linkedin  : '<a target="_blank" href="https://www.linkedin.com/sharing/share-offsite/?url='+obj.prop('href')+'">'+linkedinIcon+'</a>',
-                            download  : '<a target="_blank" href="'+obj.prop('href')+'">'+downloadIcon+'</a>'
+                    var shareUrl = getWebUrl(obj.prop('href'));
+                    if (shareUrl && obj.data('vbtype') !== 'iframe' && obj.data('vbtype') !== 'inline' && obj.data('vbtype') !== 'ajax') {
+                        var encodedUrl = encodeURIComponent(shareUrl.href);
+                        var encodedTitle = encodeURIComponent(title);
+                        sharelinks = {
+                            pinterest: ['https://pinterest.com/pin/create/button/?url=' + encodedUrl + '&media=' + encodedUrl + '&description=' + encodedTitle, pinIcon],
+                            facebook: ['https://www.facebook.com/sharer/sharer.php?u=' + encodedUrl, fbIcon],
+                            twitter: ['https://twitter.com/intent/tweet?text=' + encodedTitle + '&url=' + encodedUrl, twitterIcon],
+                            linkedin: ['https://www.linkedin.com/sharing/share-offsite/?url=' + encodedUrl, linkedinIcon],
+                            download: [shareUrl.href, downloadIcon]
                         };
-                        $.each( share, function( key, value ) {
-                            blockshare.append(sharelinks[value]);
+                        $.each(share, function(key, value) {
+                            if (Object.prototype.hasOwnProperty.call(sharelinks, value)) {
+                                var link = sharelinks[value];
+                                blockshare.append($('<a>').attr({
+                                    href: link[0],
+                                    target: '_blank',
+                                    rel: 'noopener noreferrer'
+                                }).html(link[1]));
+                            }
                         });
                     }
 
@@ -486,8 +508,7 @@
                         } else if (destination.data('vbtype') == 'video') {
                             loadVid(autoplay);
                         } else {
-                            content.html('<img src="'+dest+'">');
-                            preloadFirst();
+                            loadImage();
                         }
                         obj = destination;
                         checknav();
@@ -683,30 +704,60 @@
                   });
                 }
 
+                /* -------- LOAD IMAGE -------- */
+                function loadImage() {
+                    var url = getWebUrl(dest);
+                    content.empty();
+                    if (!url) {
+                        updateoverlay();
+                        return;
+                    }
+
+                    var image = $('<img>').one('load error', function() {
+                        if (this.parentNode === content[0]) {
+                            updateoverlay();
+                        }
+                    });
+                    content.append(image);
+                    image.attr('src', url.href);
+                }
+
                 /* -------- LOAD IFRAME -------- */
-                function loadIframe(){
-                    content.html('<iframe class="venoframe" src="'+dest+'"></iframe>');
-                  //  $('.venoframe').load(function(){ // valid only for iFrames in same domain
+                function loadIframe() {
+                    var url = getWebUrl(dest);
+                    content.empty();
+                    if (url) {
+                        content.append($('<iframe>').addClass('venoframe').attr('src', url.href));
+                    }
                     updateoverlay();
-                  //  });
                 }
 
                 /* -------- LOAD VIDEOs -------- */
-                function loadVid(autoplay){
-
+                function loadVid(autoplay) {
+                    var url = getWebUrl(dest);
+                    var video = url && parseVideo(url.href);
                     var player;
-                    var videoObj = parseVideo(dest);
-
-                    // set rel=0 to hide related videos at the end of YT + optional autoplay
-                    var stringAutoplay = autoplay ? "?rel=0&autoplay=1" : "?rel=0";
-                    var queryvars = stringAutoplay + getUrlParameter(dest);
-
-                    if (videoObj.type == 'vimeo') {
-                      player = 'https://player.vimeo.com/video/';
-                    } else if (videoObj.type == 'youtube') {
-                      player = 'https://www.youtube.com/embed/';
+                    if (video && video.type === 'vimeo') {
+                        player = 'https://player.vimeo.com/video/';
+                    } else if (video && video.type === 'youtube') {
+                        player = 'https://www.youtube.com/embed/';
                     }
-                    content.html('<iframe class="venoframe vbvid" webkitallowfullscreen mozallowfullscreen allowfullscreen allow="autoplay" frameborder="0" src="'+player+videoObj.id+queryvars+'"></iframe>');
+
+                    content.empty();
+                    if (player && video.id) {
+                        var query = autoplay ? '?rel=0&autoplay=1' : '?rel=0';
+                        if (url.search) {
+                            query += '&' + url.search.slice(1);
+                        }
+                        content.append($('<iframe>').addClass('venoframe vbvid').attr({
+                            src: player + video.id + query,
+                            webkitallowfullscreen: '',
+                            mozallowfullscreen: '',
+                            allowfullscreen: '',
+                            allow: 'autoplay',
+                            frameborder: '0'
+                        }));
+                    }
                     updateoverlay();
                 }
 
@@ -725,26 +776,6 @@
                         type: type,
                         id: RegExp.$6
                     };
-                }
-
-                /**
-                * get additional video url parameters
-                */
-                function getUrlParameter(name) {
-                  var result = '';
-                  var sPageURL = decodeURIComponent(name);
-                  var firstsplit = sPageURL.split('?');
-
-                  if (firstsplit[1] !== undefined) {
-                      var sURLVariables = firstsplit[1].split('&');
-                      var sParameterName;
-                      var i;
-                      for (i = 0; i < sURLVariables.length; i++) {
-                          sParameterName = sURLVariables[i].split('=');
-                          result = result + '&'+ sParameterName[0]+'='+ sParameterName[1];
-                      }
-                  }
-                  return encodeURI(result);
                 }
 
                 /* -------- LOAD INLINE -------- */
@@ -771,7 +802,7 @@
                 /* -------- FADE-IN THE NEW CONTENT -------- */
                 function updateoverlay(){
 
-                    blocktitle.html(title);
+                    blocktitle.text(title);
                     content.find(">:first-child").addClass('vbox-figlio').css({
                         'width': framewidth,
                         'height': frameheight,

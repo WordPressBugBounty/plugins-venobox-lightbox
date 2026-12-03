@@ -53,29 +53,28 @@
 		// Images
 		function imagesVeno() {
 			var boxlinks = $('a[href]').filter(function(){
-				return /[.](png|gif|jpg|jpeg|webp)$/.test(this.href.toLowerCase());
+				var href = this.getAttribute('href').trim();
+				return (this.protocol === 'https:' || this.protocol === 'http:') &&
+					href.indexOf('?') < 0 && /[.](png|gif|jpg|jpeg|webp)$/i.test(href);
 			});
 
-			$(boxlinks).each(function() {
-				if (this.href.indexOf('?') < 0) {
-					boxlinks.addClass('venobox');
-					// Dont replace the data-gall if already set
-					if( !$(this).attr('data-gall') ) {
-						$(this).attr('data-gall', 'gallery' );
-					}
-					// Set Title from one of three options
-					if(venoboxVars.ng_title_select == 1) {
-						$(this).attr("title", $(this).find("img").attr("alt"));
-					}
-					else if (venoboxVars.ng_title_select == 2){
-						$(this).attr("title", $(this).find("img").attr("title"));
-					}
-					else if (venoboxVars.ng_title_select == 3){
-						$(this).attr("title", $(this).closest('.wp-caption, .gallery-item').find(".wp-caption-text").text());
-					}
-					else {
-						return;
-					}
+			boxlinks.addClass('venobox').each(function() {
+				// Dont replace the data-gall if already set
+				if( !$(this).attr('data-gall') ) {
+					$(this).attr('data-gall', 'gallery' );
+				}
+				// Set Title from one of three options
+				if(venoboxVars.ng_title_select == 1) {
+					$(this).attr("title", $(this).find("img").attr("alt"));
+				}
+				else if (venoboxVars.ng_title_select == 2){
+					$(this).attr("title", $(this).find("img").attr("title"));
+				}
+				else if (venoboxVars.ng_title_select == 3){
+					$(this).attr("title", $(this).closest('.wp-caption, .gallery-item').find(".wp-caption-text").text());
+				}
+				else {
+					return;
 				}
 			});
 		}
